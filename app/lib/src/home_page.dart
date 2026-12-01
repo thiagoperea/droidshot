@@ -60,8 +60,6 @@ class _HomePageState extends State<HomePage> {
             _onScreenshot,
         const SingleActivator(LogicalKeyboardKey.keyM, control: true):
             _onToggleMirror,
-        const SingleActivator(LogicalKeyboardKey.f5):
-            widget.devices.refreshDevices,
       },
       child: Focus(
         autofocus: true,
@@ -84,7 +82,8 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       if (d.isWatching)
                         Tooltip(
-                          message: 'Monitoramento automático (adb track-devices)',
+                          message:
+                              'Monitoramento automático (adb track-devices)',
                           child: Icon(
                             Icons.sensors_rounded,
                             size: 18,
@@ -97,19 +96,7 @@ class _HomePageState extends State<HomePage> {
                         selected: d.selectedDevice,
                         onChanged: d.selectDevice,
                       ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Atualizar aparelhos (F5)',
-                        onPressed: d.isLoading ? null : d.refreshDevices,
-                        icon: d.isLoading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.refresh_rounded),
-                      ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                     ],
                   );
                 },

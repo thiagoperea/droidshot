@@ -45,15 +45,24 @@ class DevicesController extends ChangeNotifier {
     _watchSub = _watcher.watch().listen(
       _applyDevices,
       onError: (Object error) {
+        _watchSub = null;
         _isWatching = false;
         _errorMessage = error is AdbException ? error.message : '$error';
         notifyListeners();
       },
       onDone: () {
+        _watchSub = null;
         _isWatching = false;
         notifyListeners();
       },
     );
+  }
+
+  Future<void> retryWatching() async {
+    await _watchSub?.cancel();
+    _watchSub = null;
+    await refreshDevices();
+    startWatching();
   }
 
   Future<void> refreshDevices() async {

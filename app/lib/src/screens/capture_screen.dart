@@ -87,7 +87,7 @@ class CaptureScreen extends StatelessWidget {
                   ),
                   actions: [
                     TextButton(
-                      onPressed: devices.refreshDevices,
+                      onPressed: devices.retryWatching,
                       child: const Text('Tentar novamente'),
                     ),
                   ],

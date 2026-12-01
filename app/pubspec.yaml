@@ -1,0 +1,23 @@
+name: droidshot
+description: "Utilitario desktop para screenshot, gravacao e espelhamento Android via adb e scrcpy."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  droidshot_models:
+    path: ../packages/models
+  droidshot_core:
+    path: ../packages/core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

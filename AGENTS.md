@@ -1,12 +1,13 @@
 # AGENTS.md — Droidshot
 
 ## Sobre o projeto
-- **Droidshot**: app desktop para tirar screenshot, gravar tela e espelhar celulares Android usando `adb` e `scrcpy`.
-- Repo recém-criado, ainda sem código.
+- **Droidshot**: app desktop em Flutter/Dart para tirar screenshot, gravar tela e espelhar celulares Android usando `adb` e `scrcpy`.
+- Estrutura: `packages/models` (modelos puros), `packages/core` (orquestração de `adb`/arquivos em Dart puro) e `app/` (UI Flutter Material 3).
 - Toda a memória do projeto fica aqui em texto puro, versionada no Git.
 
 ## Regras gerais
 - Escreva código simples e documentação em pt-BR, direto ao ponto (listas curtas, sem textão).
+- Mensagens de commit em pt-BR, curtas e diretas (sem formato robótico).
 - Tags sempre em inglês e minúsculas, puxando só da lista que está em `docs/INDEX.md`.
 - Memória não é diário nem log de chat: guarde só o que vale hoje e decisões que não devem ser desfeitas.
 - Não invente pasta, módulo ou padrão que ainda não existe no código.

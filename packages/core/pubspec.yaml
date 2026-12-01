@@ -1,0 +1,16 @@
+name: droidshot_core
+description: Orquestracao de adb e arquivos do Droidshot (Dart puro, sem Flutter).
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  droidshot_models:
+    path: ../models
+  path: ^1.9.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

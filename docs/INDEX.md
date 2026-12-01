@@ -4,7 +4,7 @@
 
 | Arquivo | Resumo | Tags |
 |---|---|---|
-| *(nenhum documento ainda — adicione aqui conforme o código nascer)* | | |
+| `docs/arch/overview.md` | Visão geral dos 3 pacotes do Droidshot e fluxo atual de listagem e screenshot via adb | `arch`, `adb`, `ui` |
 
 ## Tags permitidas
 
@@ -13,3 +13,5 @@ Mantenha esta lista curta. Só crie tag nova se realmente não couber em nenhuma
 - `arch` — estrutura, módulos e contratos atuais
 - `decision` — escolha técnica e trade-offs (ADR)
 - `setup` — ambiente, build e testes
+- `adb` — integração com Android Debug Bridge
+- `ui` — telas, estado e atalhos no app Flutter

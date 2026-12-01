@@ -51,3 +51,22 @@ class Device {
   @override
   String toString() => 'Device($serial, $state, model: $model)';
 }
+
+/// Regra de seleção previsível de aparelho:
+/// 1. Se [rememberedSerial] estiver na lista e pronto, mantém.
+/// 2. Senão, se houver exatamente 1 aparelho pronto, seleciona automaticamente.
+/// 3. Senão, retorna `null` para pedir escolha ao usuário.
+String? resolveSelectedSerial({
+  required List<Device> devices,
+  String? rememberedSerial,
+}) {
+  if (rememberedSerial != null) {
+    for (final device in devices) {
+      if (device.serial == rememberedSerial && device.isReady) {
+        return device.serial;
+      }
+    }
+  }
+  final ready = devices.where((d) => d.isReady).toList();
+  return ready.length == 1 ? ready.first.serial : null;
+}

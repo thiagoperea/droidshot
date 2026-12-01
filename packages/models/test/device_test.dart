@@ -26,4 +26,41 @@ void main() {
       expect(device.displayName, 'ABC123');
     });
   });
+
+  group('resolveSelectedSerial', () {
+    const devA = Device(serial: 'A', state: DeviceState.ready);
+    const devB = Device(serial: 'B', state: DeviceState.ready);
+    const devOffline = Device(serial: 'A', state: DeviceState.offline);
+
+    test('keeps remembered device when it is ready', () {
+      expect(
+        resolveSelectedSerial(devices: [devA, devB], rememberedSerial: 'B'),
+        'B',
+      );
+    });
+
+    test('picks sole ready device when remembered is absent or offline', () {
+      expect(
+        resolveSelectedSerial(
+          devices: [devOffline, devB],
+          rememberedSerial: 'A',
+        ),
+        'B',
+      );
+    });
+
+    test('returns null when multiple devices are ready and none remembered', () {
+      expect(
+        resolveSelectedSerial(devices: [devA, devB], rememberedSerial: null),
+        isNull,
+      );
+    });
+
+    test('returns null when no device is ready', () {
+      expect(
+        resolveSelectedSerial(devices: [devOffline], rememberedSerial: 'A'),
+        isNull,
+      );
+    });
+  });
 }

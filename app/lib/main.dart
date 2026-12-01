@@ -1,16 +1,30 @@
 import 'package:flutter/material.dart';
 
-import 'src/capture_controller.dart';
 import 'src/home_page.dart';
+import 'src/state/capture_controller.dart';
+import 'src/state/devices_controller.dart';
+import 'src/state/mirror_controller.dart';
 
 void main() {
-  runApp(DroidshotApp(controller: CaptureController()));
+  final devices = DevicesController();
+  final capture = CaptureController(devices: devices);
+  final mirror = MirrorController(devices: devices);
+  runApp(DroidshotApp(devices: devices, capture: capture, mirror: mirror));
 }
 
 class DroidshotApp extends StatelessWidget {
-  const DroidshotApp({super.key, required this.controller});
+  const DroidshotApp({
+    super.key,
+    required this.devices,
+    required this.capture,
+    required this.mirror,
+    this.autoWatch = true,
+  });
 
-  final CaptureController controller;
+  final DevicesController devices;
+  final CaptureController capture;
+  final MirrorController mirror;
+  final bool autoWatch;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +46,12 @@ class DroidshotApp extends StatelessWidget {
         useMaterial3: true,
       ),
       themeMode: ThemeMode.system,
-      home: HomePage(controller: controller),
+      home: HomePage(
+        devices: devices,
+        capture: capture,
+        mirror: mirror,
+        autoWatch: autoWatch,
+      ),
     );
   }
 }

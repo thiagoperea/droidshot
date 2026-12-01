@@ -1,78 +1,44 @@
 import 'dart:io';
 
 import 'package:droidshot_core/droidshot_core.dart';
-import 'package:droidshot_models/droidshot_models.dart';
 import 'package:flutter/foundation.dart';
+
+import 'devices_controller.dart';
 
 class CaptureController extends ChangeNotifier {
   CaptureController({
+    required this.devices,
     AdbClient? adb,
     CaptureFiles? captureFiles,
     Directory? capturesDirectory,
   }) : _adb = adb ?? const AdbClient(),
        _captureFiles = captureFiles ?? const CaptureFiles(),
-       capturesDirectory = capturesDirectory ?? CaptureFiles.defaultDirectory();
+       capturesDirectory = capturesDirectory ?? CaptureFiles.defaultDirectory() {
+    devices.addListener(_onDevicesChanged);
+  }
 
+  final DevicesController devices;
   final AdbClient _adb;
   final CaptureFiles _captureFiles;
   final Directory capturesDirectory;
 
-  List<Device> _devices = const [];
-  String? _selectedSerial;
-  bool _isLoadingDevices = false;
   bool _isCapturing = false;
   File? _lastScreenshot;
   String? _errorMessage;
 
-  List<Device> get devices => _devices;
-  bool get isLoadingDevices => _isLoadingDevices;
   bool get isCapturing => _isCapturing;
   File? get lastScreenshot => _lastScreenshot;
   String? get errorMessage => _errorMessage;
 
-  Device? get selectedDevice {
-    if (_selectedSerial == null) return null;
-    for (final d in _devices) {
-      if (d.serial == _selectedSerial) return d;
-    }
-    return null;
-  }
-
   bool get canCapture =>
-      !_isCapturing && (selectedDevice?.isReady ?? false);
+      !_isCapturing && (devices.selectedDevice?.isReady ?? false);
 
-  Future<void> refreshDevices() async {
-    _isLoadingDevices = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final list = await _adb.listDevices();
-      _devices = list;
-
-      final current = selectedDevice;
-      if (current == null || !current.isReady) {
-        final ready = list.where((d) => d.isReady).toList();
-        _selectedSerial = ready.length == 1 ? ready.first.serial : null;
-      }
-    } on AdbException catch (e) {
-      _devices = const [];
-      _selectedSerial = null;
-      _errorMessage = e.message;
-    } finally {
-      _isLoadingDevices = false;
-      notifyListeners();
-    }
-  }
-
-  void selectDevice(String? serial) {
-    _selectedSerial = serial;
-    _errorMessage = null;
+  void _onDevicesChanged() {
     notifyListeners();
   }
 
   Future<File?> takeScreenshot() async {
-    final device = selectedDevice;
+    final device = devices.selectedDevice;
     if (device == null || !device.isReady || _isCapturing) return null;
 
     _isCapturing = true;
@@ -98,5 +64,11 @@ class CaptureController extends ChangeNotifier {
       _isCapturing = false;
       notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    devices.removeListener(_onDevicesChanged);
+    super.dispose();
   }
 }

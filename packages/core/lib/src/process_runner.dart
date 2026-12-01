@@ -16,8 +16,34 @@ class CommandResult {
   String get stdoutText => utf8.decode(stdoutBytes, allowMalformed: true);
 }
 
+abstract interface class ProcessHandle {
+  Stream<List<int>> get stdout;
+  Stream<List<int>> get stderr;
+  Future<int> get exitCode;
+  bool kill();
+}
+
 abstract interface class ProcessRunner {
   Future<CommandResult> run(String executable, List<String> arguments);
+  Future<ProcessHandle> start(String executable, List<String> arguments);
+}
+
+class _SystemProcessHandle implements ProcessHandle {
+  _SystemProcessHandle(this._process);
+
+  final Process _process;
+
+  @override
+  Stream<List<int>> get stdout => _process.stdout;
+
+  @override
+  Stream<List<int>> get stderr => _process.stderr;
+
+  @override
+  Future<int> get exitCode => _process.exitCode;
+
+  @override
+  bool kill() => _process.kill();
 }
 
 class SystemProcessRunner implements ProcessRunner {
@@ -42,5 +68,12 @@ class SystemProcessRunner implements ProcessRunner {
       stdoutBytes: bytes,
       stderr: (result.stderr ?? '').toString(),
     );
+  }
+
+  @override
+  Future<ProcessHandle> start(String executable, List<String> arguments) async {
+    final process = await Process.start(executable, arguments);
+    process.stdin.close().catchError((_) {});
+    return _SystemProcessHandle(process);
   }
 }

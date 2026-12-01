@@ -1,16 +1,46 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:droidshot/main.dart';
-import 'package:droidshot/src/capture_controller.dart';
+import 'package:droidshot/src/state/capture_controller.dart';
+import 'package:droidshot/src/state/devices_controller.dart';
+import 'package:droidshot/src/state/mirror_controller.dart';
 import 'package:droidshot_core/droidshot_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FakeProcessHandle implements ProcessHandle {
+  final stdoutController = StreamController<List<int>>();
+  final stderrController = StreamController<List<int>>();
+  final exitCompleter = Completer<int>();
+  bool killed = false;
+
+  @override
+  Stream<List<int>> get stdout => stdoutController.stream;
+
+  @override
+  Stream<List<int>> get stderr => stderrController.stream;
+
+  @override
+  Future<int> get exitCode => exitCompleter.future;
+
+  @override
+  bool kill() {
+    killed = true;
+    if (!stdoutController.isClosed) stdoutController.close();
+    if (!stderrController.isClosed) stderrController.close();
+    if (!exitCompleter.isCompleted) exitCompleter.complete(0);
+    return true;
+  }
+}
 
 class _FakeRunner implements ProcessRunner {
   _FakeRunner(this.pngBytes);
 
   final Uint8List pngBytes;
+  List<String>? lastStartedArgs;
+  _FakeProcessHandle? lastHandle;
 
   @override
   Future<CommandResult> run(String executable, List<String> arguments) async {
@@ -27,6 +57,14 @@ class _FakeRunner implements ProcessRunner {
       );
     }
     return CommandResult(exitCode: 0, stdoutBytes: pngBytes, stderr: '');
+  }
+
+  @override
+  Future<ProcessHandle> start(String executable, List<String> arguments) async {
+    lastStartedArgs = arguments;
+    final handle = _FakeProcessHandle();
+    lastHandle = handle;
+    return handle;
   }
 }
 
@@ -48,20 +86,108 @@ void main() {
     final tempDir = Directory.systemTemp.createTempSync('droidshot_test_');
     addTearDown(() => tempDir.deleteSync(recursive: true));
 
-    final controller = CaptureController(
-      adb: AdbClient(runner: _FakeRunner(_valid1x1Png)),
+    final runner = _FakeRunner(_valid1x1Png);
+    final devices = DevicesController(
+      adb: AdbClient(runner: runner),
+      watcher: DeviceWatcher(runner: runner),
+    );
+    final capture = CaptureController(
+      devices: devices,
+      adb: AdbClient(runner: runner),
       capturesDirectory: tempDir,
     );
+    final mirror = MirrorController(
+      devices: devices,
+      runner: MirrorRunner(runner: runner),
+    );
+    addTearDown(() {
+      mirror.dispose();
+      capture.dispose();
+      devices.dispose();
+    });
 
-    await tester.pumpWidget(DroidshotApp(controller: controller));
+    await tester.pumpWidget(
+      DroidshotApp(
+        devices: devices,
+        capture: capture,
+        mirror: mirror,
+        autoWatch: false,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Pixel 8 (emulator-5554)'), findsOneWidget);
 
-    await tester.runAsync(() => controller.takeScreenshot());
+    await tester.runAsync(() => capture.takeScreenshot());
     await tester.pump();
 
-    expect(controller.lastScreenshot, isNotNull);
-    expect(controller.lastScreenshot!.existsSync(), isTrue);
+    expect(capture.lastScreenshot, isNotNull);
+    expect(capture.lastScreenshot!.existsSync(), isTrue);
+  });
+
+  testWidgets('navigates to Espelhar, applies Demo preset and updates command', (
+    tester,
+  ) async {
+    final runner = _FakeRunner(_valid1x1Png);
+    final devices = DevicesController(
+      adb: AdbClient(runner: runner),
+      watcher: DeviceWatcher(runner: runner),
+    );
+    final capture = CaptureController(
+      devices: devices,
+      adb: AdbClient(runner: runner),
+    );
+    final mirror = MirrorController(
+      devices: devices,
+      runner: MirrorRunner(runner: runner),
+    );
+    addTearDown(() {
+      mirror.dispose();
+      capture.dispose();
+      devices.dispose();
+    });
+
+    await tester.pumpWidget(
+      DroidshotApp(
+        devices: devices,
+        capture: capture,
+        mirror: mirror,
+        autoWatch: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Espelhar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('scrcpy -s emulator-5554'), findsOneWidget);
+
+    await tester.tap(find.text('Demo'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'scrcpy -s emulator-5554 --max-size=1280 --show-touches --stay-awake',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Espelhar tela (Ctrl+M)'));
+    await tester.pump();
+
+    expect(mirror.isRunning, isTrue);
+    expect(runner.lastStartedArgs, [
+      '-s',
+      'emulator-5554',
+      '--max-size=1280',
+      '--show-touches',
+      '--stay-awake',
+    ]);
+
+    await tester.tap(find.text('Parar espelhamento (Ctrl+M)'));
+    await tester.pumpAndSettle();
+
+    expect(mirror.isRunning, isFalse);
+    expect(runner.lastHandle?.killed, isTrue);
   });
 }

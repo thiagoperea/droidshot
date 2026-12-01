@@ -14,6 +14,10 @@ class _FakeRunner implements ProcessRunner {
   @override
   Future<CommandResult> run(String executable, List<String> arguments) =>
       handler(executable, arguments);
+
+  @override
+  Future<ProcessHandle> start(String executable, List<String> arguments) =>
+      throw UnimplementedError();
 }
 
 void main() {

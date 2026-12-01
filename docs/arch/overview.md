@@ -1,17 +1,17 @@
 ---
-summary: "Visão geral dos 3 pacotes do Droidshot e fluxo atual de listagem e screenshot via adb"
-tags: [arch, adb, ui]
+summary: "Visão geral dos 3 pacotes do Droidshot e fluxo atual de descoberta, screenshot e espelhamento"
+tags: [arch, adb, scrcpy, ui]
 ---
 
 # Visão Geral da Arquitetura
 
 O Droidshot roda como processo único em Flutter/Dart com três pacotes:
 
-- `packages/models`: modelos imutáveis sem dependências externas (`Device`, `DeviceState`).
-- `packages/core`: Dart puro (sem Flutter). Fala com o `adb` (`AdbClient`, `ProcessRunner`) e grava capturas (`CaptureFiles`). Testável com `dart test` usando `ProcessRunner` fake.
-- `app/`: UI desktop em Flutter Material 3 (`HomePage` + `CaptureController`). Consome `models` e `core`.
+- `packages/models`: modelos imutáveis e regras puras sem dependências externas (`Device`, `DeviceState`, `resolveSelectedSerial`, `MirrorSettings`).
+- `packages/core`: Dart puro (sem Flutter). Orquestra `adb`, `scrcpy` e arquivos de captura sobre a interface `ProcessRunner`. Testável com `dart test` usando fakes.
+- `app/`: UI desktop em Flutter Material 3 com `NavigationRail` (Capturar, Espelhar, Histórico, Configurações) e 3 controllers (`DevicesController`, `CaptureController`, `MirrorController`).
 
-## Fluxo atual (Etapa 1)
-1. Ao abrir, `CaptureController.refreshDevices()` executa `adb devices -l` e parseia os aparelhos.
-2. Se houver exatamente 1 aparelho pronto (`ready`), seleciona automaticamente.
-3. `takeScreenshot()` chama `adb -s <serial> exec-out screencap -p`, valida o cabeçalho PNG e salva em `~/Pictures/Droidshot/YYYY-MM-DD_HH-mm-ss_<modelo>.png`.
+## Limites entre camadas
+- `models` não importa `core` nem Flutter.
+- `core` importa apenas `models` e SDK Dart (`dart:io`, `dart:async`, `dart:convert`).
+- `app` consome `models` e `core`; nunca monta comandos de `adb`/`scrcpy` diretamente na UI.

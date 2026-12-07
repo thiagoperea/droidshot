@@ -12,18 +12,23 @@ import 'process_runner.dart';
 ///
 /// Cada quadro vem precedido por 4 dígitos hexadecimais ASCII indicando o tamanho
 /// em bytes do payload UTF-8. Como os chunks podem chegar fragmentados em qualquer
-/// byte, o buffer residual é mantido entre chamadas de [add].
+/// byte (e no Windows o `adb.exe` converte `\n` para `\r\n` no stdout), o buffer
+/// normaliza `\r\n` -> `\n` e preserva o residual entre chamadas de [add].
 class TrackFrameDecoder {
   Uint8List _carry = Uint8List(0);
+  bool _pendingCr = false;
 
   List<String> add(List<int> chunk) {
     if (chunk.isEmpty) return const [];
 
+    final normalized = _normalizeCrLf(chunk);
+    if (normalized.isEmpty) return const [];
+
     final buf = _carry.isEmpty
-        ? Uint8List.fromList(chunk)
+        ? normalized
         : (BytesBuilder(copy: false)
                 ..add(_carry)
-                ..add(chunk))
+                ..add(normalized))
               .takeBytes();
 
     final frames = <String>[];
@@ -40,6 +45,26 @@ class TrackFrameDecoder {
 
     _carry = Uint8List.fromList(buf.sublist(offset));
     return frames;
+  }
+
+  Uint8List _normalizeCrLf(List<int> chunk) {
+    final out = BytesBuilder(copy: false);
+    for (final byte in chunk) {
+      if (_pendingCr) {
+        _pendingCr = false;
+        if (byte == 0x0A) {
+          out.addByte(0x0A);
+          continue;
+        }
+        out.addByte(0x0D);
+      }
+      if (byte == 0x0D) {
+        _pendingCr = true;
+      } else {
+        out.addByte(byte);
+      }
+    }
+    return out.takeBytes();
   }
 
   static int _parseHexLength(Uint8List bytes, int offset) {

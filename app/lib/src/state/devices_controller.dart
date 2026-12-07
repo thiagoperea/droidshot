@@ -9,8 +9,8 @@ class DevicesController extends ChangeNotifier {
     : _adb = adb ?? const AdbClient(),
       _watcher = watcher ?? const DeviceWatcher();
 
-  final AdbClient _adb;
-  final DeviceWatcher _watcher;
+  AdbClient _adb;
+  DeviceWatcher _watcher;
 
   List<Device> _devices = const [];
   String? _selectedSerial;
@@ -56,6 +56,17 @@ class DevicesController extends ChangeNotifier {
         notifyListeners();
       },
     );
+  }
+
+  Future<void> updateAdbExecutable(String executable) async {
+    if (_adb.executable == executable) return;
+    _adb = AdbClient(executable: executable, runner: _adb.runner);
+    _watcher = DeviceWatcher(executable: executable, runner: _watcher.runner);
+    if (_isWatching) {
+      await retryWatching();
+    } else {
+      await refreshDevices();
+    }
   }
 
   Future<void> retryWatching() async {

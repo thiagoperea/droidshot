@@ -6,8 +6,11 @@ import 'dart:typed_data';
 import 'package:droidshot/main.dart';
 import 'package:droidshot/src/state/capture_controller.dart';
 import 'package:droidshot/src/state/devices_controller.dart';
+import 'package:droidshot/src/state/history_controller.dart';
 import 'package:droidshot/src/state/mirror_controller.dart';
+import 'package:droidshot/src/state/settings_controller.dart';
 import 'package:droidshot_core/droidshot_core.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeProcessHandle implements ProcessHandle {
@@ -189,5 +192,84 @@ void main() {
 
     expect(mirror.isRunning, isFalse);
     expect(runner.lastHandle?.killed, isTrue);
+  });
+
+  testWidgets('lists captures in history and saves settings', (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync('droidshot_hist_cfg_');
+    addTearDown(() async {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      try {
+        tempDir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows pode manter handle de Image.file aberto brevemente no teardown.
+      }
+    });
+
+    final capturesDir = Directory('${tempDir.path}/captures')..createSync();
+    final settingsFile = File('${tempDir.path}/settings.json');
+
+    final runner = _FakeRunner(_valid1x1Png);
+    final devices = DevicesController(
+      adb: AdbClient(runner: runner),
+      watcher: DeviceWatcher(runner: runner),
+    );
+    final capture = CaptureController(
+      devices: devices,
+      adb: AdbClient(runner: runner),
+      capturesDirectory: capturesDir,
+    );
+    final mirror = MirrorController(
+      devices: devices,
+      runner: MirrorRunner(runner: runner),
+    );
+    final history = HistoryController(capture: capture);
+    final settings = SettingsController(
+      devices: devices,
+      capture: capture,
+      mirror: mirror,
+      history: history,
+      store: SettingsStore(file: settingsFile),
+      checker: ToolChecker(runner: runner),
+    );
+
+    addTearDown(() {
+      history.dispose();
+      mirror.dispose();
+      capture.dispose();
+      devices.dispose();
+    });
+
+    await tester.pumpWidget(
+      DroidshotApp(
+        devices: devices,
+        capture: capture,
+        mirror: mirror,
+        history: history,
+        settings: settings,
+        autoWatch: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Captura um screenshot para aparecer no Histórico
+    await tester.runAsync(() => capture.takeScreenshot());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Histórico'));
+    await tester.runAsync(() => history.refresh());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Histórico (1)'), findsOneWidget);
+    expect(find.text('pixel-8'), findsOneWidget);
+
+    await tester.tap(find.text('Config.'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Testar ferramentas'), findsOneWidget);
+    await tester.runAsync(() => settings.save(settings.settings));
+    await tester.pumpAndSettle();
+
+    expect(settingsFile.existsSync(), isTrue);
   });
 }

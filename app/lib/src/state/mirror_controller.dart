@@ -17,7 +17,8 @@ class MirrorController extends ChangeNotifier {
   }
 
   final DevicesController devices;
-  final MirrorRunner _runner;
+  MirrorRunner _runner;
+  ValueChanged<String>? onPresetApplied;
 
   MirrorSettings _settings;
   MirrorSession? _session;
@@ -50,6 +51,12 @@ class MirrorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateScrcpyExecutable(String executable) {
+    if (_runner.executable == executable) return;
+    _runner = MirrorRunner(executable: executable, runner: _runner.runner);
+    notifyListeners();
+  }
+
   void updateSettings(MirrorSettings next) {
     if (next == _settings) return;
     _settings = next;
@@ -61,6 +68,7 @@ class MirrorController extends ChangeNotifier {
     final preset = MirrorSettings.presets[presetName];
     if (preset == null) return;
     updateSettings(preset);
+    onPresetApplied?.call(presetName);
   }
 
   Future<bool> toggleMirror() async {

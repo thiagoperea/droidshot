@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'screens/capture_screen.dart';
+import 'screens/history_screen.dart';
 import 'screens/mirror_screen.dart';
+import 'screens/settings_screen.dart';
 import 'state/capture_controller.dart';
 import 'state/devices_controller.dart';
+import 'state/history_controller.dart';
 import 'state/mirror_controller.dart';
+import 'state/settings_controller.dart';
 import 'ui/device_picker.dart';
 
 enum _NavTab { capture, mirror, history, settings }
@@ -16,12 +20,16 @@ class HomePage extends StatefulWidget {
     required this.devices,
     required this.capture,
     required this.mirror,
+    this.history,
+    this.settings,
     this.autoWatch = true,
   });
 
   final DevicesController devices;
   final CaptureController capture;
   final MirrorController mirror;
+  final HistoryController? history;
+  final SettingsController? settings;
   final bool autoWatch;
 
   @override
@@ -30,14 +38,37 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   _NavTab _tab = _NavTab.capture;
+  late final HistoryController _history;
+  late final SettingsController _settings;
+  late final bool _ownsHistory;
 
   @override
   void initState() {
     super.initState();
+    _ownsHistory = widget.history == null;
+    _history = widget.history ?? HistoryController(capture: widget.capture);
+    _settings = widget.settings ??
+        SettingsController(
+          devices: widget.devices,
+          capture: widget.capture,
+          mirror: widget.mirror,
+          history: _history,
+        );
+    widget.mirror.onPresetApplied = (preset) {
+      _settings.saveDefaultPreset(preset);
+    };
     widget.devices.refreshDevices();
     if (widget.autoWatch) {
       widget.devices.startWatching();
     }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsHistory) {
+      _history.dispose();
+    }
+    super.dispose();
   }
 
   Future<void> _onScreenshot() async {
@@ -72,36 +103,38 @@ class _HomePageState extends State<HomePage> {
                 Text('Droidshot'),
               ],
             ),
-            actions: [
-              ListenableBuilder(
-                listenable: widget.devices,
-                builder: (context, _) {
-                  final d = widget.devices;
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (d.isWatching)
-                        Tooltip(
-                          message:
-                              'Monitoramento automático (adb track-devices)',
-                          child: Icon(
-                            Icons.sensors_rounded,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      const SizedBox(width: 8),
-                      DevicePicker(
-                        devices: d.devices,
-                        selected: d.selectedDevice,
-                        onChanged: d.selectDevice,
-                      ),
-                      const SizedBox(width: 16),
-                    ],
-                  );
-                },
-              ),
-            ],
+            actions: _tab == _NavTab.capture || _tab == _NavTab.mirror
+                ? [
+                    ListenableBuilder(
+                      listenable: widget.devices,
+                      builder: (context, _) {
+                        final d = widget.devices;
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (d.isWatching)
+                              Tooltip(
+                                message:
+                                    'Monitoramento automático (adb track-devices)',
+                                child: Icon(
+                                  Icons.sensors_rounded,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            const SizedBox(width: 8),
+                            DevicePicker(
+                              devices: d.devices,
+                              selected: d.selectedDevice,
+                              onChanged: d.selectDevice,
+                            ),
+                            const SizedBox(width: 16),
+                          ],
+                        );
+                      },
+                    ),
+                  ]
+                : null,
           ),
           body: Row(
             children: [
@@ -146,56 +179,13 @@ class _HomePageState extends State<HomePage> {
                     devices: widget.devices,
                     mirror: widget.mirror,
                   ),
-                  _NavTab.history => const _PlaceholderScreen(
-                    icon: Icons.photo_library_outlined,
-                    title: 'Histórico de capturas',
-                    subtitle: 'Será implementado na Etapa 4.',
-                  ),
-                  _NavTab.settings => const _PlaceholderScreen(
-                    icon: Icons.settings_outlined,
-                    title: 'Configurações',
-                    subtitle:
-                        'Pasta de capturas, tema e caminhos de adb/scrcpy chegam na Etapa 4.',
-                  ),
+                  _NavTab.history => HistoryScreen(history: _history),
+                  _NavTab.settings => SettingsScreen(settings: _settings),
                 },
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(height: 12),
-          Text(title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
       ),
     );
   }

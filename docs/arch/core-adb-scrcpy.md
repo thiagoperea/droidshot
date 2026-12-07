@@ -12,10 +12,15 @@ tags: [arch, adb, scrcpy]
 ## `adb` (`adb_client.dart` e `device_watcher.dart`)
 - `AdbClient.listDevices()`: roda `adb devices -l` e parseia com `parseAdbDevices`.
 - `AdbClient.screencap(serial)`: roda `adb -s <serial> exec-out screencap -p` e valida o cabeçalho PNG de 8 bytes.
-- `DeviceWatcher.watch()`: mantém `adb track-devices -l` aberto, decodifica quadros com prefixo hexadecimal de 4 bytes via `TrackFrameDecoder`, descarta listas idênticas em sequência e reconecta com atraso se o processo cair. Cancelar a assinatura mata o `adb`.
+- `DeviceWatcher.watch()`: mantém `adb track-devices -l` aberto, decodifica quadros com prefixo hexadecimal de 4 bytes via `TrackFrameDecoder` (normalizando `\r\n` -> `\n` do stdout no Windows), descarta listas idênticas em sequência e reconecta com atraso se o processo cair. Cancelar a assinatura mata o `adb`.
 
 ## `scrcpy` (`mirror_settings.dart` e `mirror_runner.dart`)
 - `MirrorSettings` (em `packages/models`) guarda resolução (`maxSize`), bitrate (`bitRateMbps`), `maxFps` e flags booleanas (`showTouches`, `stayAwake`, `turnScreenOff`, `alwaysOnTop`, `noAudio`).
 - Presets embutidos: `Padrão`, `Demo`, `Baixa latência` e `Qualidade`.
 - `toArgs(serial)` gera a lista exata passada ao processo; `commandLine(serial)` gera a string copiável a partir da mesma lista (garantindo que o preview na UI é idêntico ao executado).
 - `MirrorRunner.start(serial, settings)` sobe `scrcpy` e devolve `MirrorSession` (com `exitCode`, `recentLogs` e `stop()`).
+
+## Arquivos, configurações e diagnóstico
+- `CaptureFiles`: resolve pasta padrão (`~/Pictures/Droidshot`), salva PNGs, lista `CaptureEntry` ordenados por data decrescente (`listCaptures`) e exclui arquivos (`deleteCapture`).
+- `SettingsStore`: lê e grava `AppSettings` em JSON (`%APPDATA%/droidshot/settings.json` no Windows ou `~/.config/droidshot/settings.json`).
+- `ToolChecker`: valida `adb version` e `scrcpy --version` via `ProcessRunner`.

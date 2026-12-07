@@ -18,9 +18,9 @@ class CaptureController extends ChangeNotifier {
   }
 
   final DevicesController devices;
-  final AdbClient _adb;
+  AdbClient _adb;
   final CaptureFiles _captureFiles;
-  final Directory capturesDirectory;
+  Directory capturesDirectory;
 
   bool _isCapturing = false;
   File? _lastScreenshot;
@@ -35,6 +35,19 @@ class CaptureController extends ChangeNotifier {
 
   void _onDevicesChanged() {
     notifyListeners();
+  }
+
+  void updateConfig({String? adbExecutable, Directory? directory}) {
+    var changed = false;
+    if (adbExecutable != null && _adb.executable != adbExecutable) {
+      _adb = AdbClient(executable: adbExecutable, runner: _adb.runner);
+      changed = true;
+    }
+    if (directory != null && capturesDirectory.path != directory.path) {
+      capturesDirectory = directory;
+      changed = true;
+    }
+    if (changed) notifyListeners();
   }
 
   Future<File?> takeScreenshot() async {

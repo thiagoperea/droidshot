@@ -73,6 +73,25 @@ void main() {
       final decoder = TrackFrameDecoder();
       expect(() => decoder.add(utf8.encode('ZZZZ')), throwsFormatException);
     });
+
+    test('normalizes Windows CRLF in payload without breaking frame length', () {
+      final decoder = TrackFrameDecoder();
+      const logicalPayload =
+          '018a1ef device model:Mi_A2\n100.90.1.1:5555 device model:S21\n';
+      final header =
+          utf8.encode(logicalPayload).length.toRadixString(16).padLeft(4, '0');
+      final windowsBytes = utf8.encode(
+        '$header${logicalPayload.replaceAll('\n', '\r\n')}',
+      );
+
+      // Divide exatamente entre \r e \n do primeiro line ending
+      final crIndex = windowsBytes.indexOf(0x0D);
+      final part1 = windowsBytes.sublist(0, crIndex + 1);
+      final part2 = windowsBytes.sublist(crIndex + 1);
+
+      expect(decoder.add(part1), isEmpty);
+      expect(decoder.add(part2), [logicalPayload]);
+    });
   });
 
   group('DeviceWatcher', () {

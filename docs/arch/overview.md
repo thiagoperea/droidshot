@@ -7,9 +7,9 @@ tags: [arch, adb, scrcpy, ui]
 
 O Droidshot roda como processo único em Flutter/Dart com três pacotes:
 
-- `packages/models`: modelos imutáveis e regras puras sem dependências externas (`Device`, `DeviceState`, `resolveSelectedSerial`, `MirrorSettings`).
-- `packages/core`: Dart puro (sem Flutter). Orquestra `adb`, `scrcpy` e arquivos de captura sobre a interface `ProcessRunner`. Testável com `dart test` usando fakes.
-- `app/`: UI desktop em Flutter Material 3 com `NavigationRail` (Capturar, Espelhar, Histórico, Configurações) e 3 controllers (`DevicesController`, `CaptureController`, `MirrorController`).
+- `packages/models`: modelos imutáveis e regras puras sem dependências externas (`Device`, `DeviceState`, `resolveSelectedSerial`, `MirrorSettings`, `AppSettings`, `CaptureEntry`).
+- `packages/core`: Dart puro (sem Flutter). Orquestra `adb`, `scrcpy`, arquivos de captura (`CaptureFiles`), persistência (`SettingsStore`) e checagem de binários (`ToolChecker`) sobre `ProcessRunner`.
+- `app/`: UI desktop em Flutter Material 3 com `NavigationRail` (Capturar, Espelhar, Histórico, Configurações) e 5 controllers (`DevicesController`, `CaptureController`, `MirrorController`, `HistoryController`, `SettingsController`).
 
 ## Limites entre camadas
 - `models` não importa `core` nem Flutter.

@@ -4,14 +4,14 @@ App desktop em Flutter/Dart para tirar screenshot, gravar tela e espelhar celula
 
 Este repositório está sendo construído etapa por etapa como parte de uma série prática sobre **memória persistente para IA em texto puro (versionada no Git)**.
 
-## Estado atual (`etapa-1-scaffold`)
-- Estrutura de memória persistente (`AGENTS.md`, `docs/INDEX.md`, `docs/arch/`, `docs/decisions/`, `tasks/`, `docs/SANITIZE.md`).
-- Monorepo em 3 pacotes (`packages/models`, `packages/core`, `app`).
-- Listagem de aparelhos via `adb devices -l` e captura de screenshot (`Ctrl+S`) com preview na tela.
+## Estado atual (`etapa-3-decisions-sanitize`)
+- Memória persistente no Git: `AGENTS.md`, `docs/INDEX.md`, `docs/arch/` (estado atual), `docs/decisions/` (ADRs curtos) e `docs/SANITIZE.md`.
+- 3 pacotes (`packages/models`, `packages/core`, `app`).
+- Descoberta automática de aparelhos via `adb track-devices -l`, screenshot (`Ctrl+S`), espelhamento com `scrcpy` (`Ctrl+M`) e presets, histórico de capturas e tela de configurações.
 
 ## Rodar localmente
 
-Requisitos: Flutter 3.47+ e `adb` no `PATH`.
+Requisitos: Flutter 3.47+, `adb` e `scrcpy` no `PATH` (ou configurados na aba Config.).
 
 ```bash
 cd app

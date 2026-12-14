@@ -29,6 +29,9 @@ class _FakeProcessHandle implements ProcessHandle {
   Future<int> get exitCode => exitCompleter.future;
 
   @override
+  Future<bool> interrupt() async => kill();
+
+  @override
   bool kill() {
     killed = true;
     if (!stdoutController.isClosed) stdoutController.close();
@@ -271,5 +274,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settingsFile.existsSync(), isTrue);
+  });
+
+  testWidgets('starts and stops screen recording on Capturar tab', (
+    tester,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('droidshot_rec_test_');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+
+    final runner = _FakeRunner(Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]));
+    final devices = DevicesController(adb: AdbClient(runner: runner));
+    final capture = CaptureController(
+      devices: devices,
+      adb: AdbClient(runner: runner),
+      recorder: RecordingRunner(runner: runner),
+      capturesDirectory: tempDir,
+    );
+    final mirror = MirrorController(
+      devices: devices,
+      runner: MirrorRunner(runner: runner),
+    );
+    addTearDown(() {
+      mirror.dispose();
+      capture.dispose();
+      devices.dispose();
+    });
+
+    await tester.pumpWidget(
+      DroidshotApp(
+        devices: devices,
+        capture: capture,
+        mirror: mirror,
+        autoWatch: false,
+      ),
+    );
+    await tester.runAsync(() => devices.refreshDevices());
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() => capture.toggleRecording());
+    await tester.pumpAndSettle();
+
+    expect(capture.isRecording, isTrue);
+    expect(find.text('Parar Gravação (Ctrl+R)'), findsOneWidget);
+
+    await tester.runAsync(() => capture.toggleRecording());
+    await tester.pumpAndSettle();
+
+    expect(capture.isRecording, isFalse);
+    expect(find.text('Gravar Tela (Ctrl+R)'), findsOneWidget);
   });
 }

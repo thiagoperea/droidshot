@@ -22,6 +22,9 @@ class _FakeProcessHandle implements ProcessHandle {
   Future<int> get exitCode => exitCompleter.future;
 
   @override
+  Future<bool> interrupt() async => kill();
+
+  @override
   bool kill() {
     killed = true;
     if (!stdoutController.isClosed) stdoutController.close();

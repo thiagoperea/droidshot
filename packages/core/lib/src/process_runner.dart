@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'windows_process.dart';
+
 class CommandResult {
   const CommandResult({
     required this.exitCode,
@@ -20,6 +22,7 @@ abstract interface class ProcessHandle {
   Stream<List<int>> get stdout;
   Stream<List<int>> get stderr;
   Future<int> get exitCode;
+  Future<bool> interrupt();
   bool kill();
 }
 
@@ -41,6 +44,14 @@ class _SystemProcessHandle implements ProcessHandle {
 
   @override
   Future<int> get exitCode => _process.exitCode;
+
+  @override
+  Future<bool> interrupt() async {
+    if (Platform.isWindows) {
+      return sendWindowsCtrlC(_process.pid);
+    }
+    return _process.kill(ProcessSignal.sigint);
+  }
 
   @override
   bool kill() => _process.kill();

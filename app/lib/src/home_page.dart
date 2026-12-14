@@ -83,12 +83,22 @@ class _HomePageState extends State<HomePage> {
     await widget.mirror.toggleMirror();
   }
 
+  Future<void> _onToggleRecording() async {
+    final file = await widget.capture.toggleRecording();
+    if (!mounted || file == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Gravação salva em ${file.path}')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyS, control: true):
             _onScreenshot,
+        const SingleActivator(LogicalKeyboardKey.keyR, control: true):
+            _onToggleRecording,
         const SingleActivator(LogicalKeyboardKey.keyM, control: true):
             _onToggleMirror,
       },
@@ -174,6 +184,7 @@ class _HomePageState extends State<HomePage> {
                     devices: widget.devices,
                     capture: widget.capture,
                     onScreenshot: _onScreenshot,
+                    onToggleRecording: _onToggleRecording,
                   ),
                   _NavTab.mirror => MirrorScreen(
                     devices: widget.devices,

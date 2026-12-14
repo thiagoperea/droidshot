@@ -107,6 +107,7 @@ class SettingsController extends ChangeNotifier {
     final targetDir = CaptureFiles.resolveDirectory(next.effectiveOutputDir);
     capture.updateConfig(
       adbExecutable: next.effectiveAdbPath,
+      scrcpyExecutable: next.effectiveScrcpyPath,
       directory: targetDir,
     );
     mirror.updateScrcpyExecutable(next.effectiveScrcpyPath);

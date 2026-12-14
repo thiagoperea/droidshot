@@ -9,6 +9,7 @@ environment:
 dependencies:
   droidshot_models:
     path: ../models
+  ffi: ^2.1.3
   path: ^1.9.1
 
 dev_dependencies:

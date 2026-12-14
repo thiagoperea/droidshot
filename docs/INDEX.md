@@ -10,6 +10,7 @@
 | `docs/decisions/001-json-file-settings.md` | Por que salvar configurações em JSON puro via SettingsStore em vez de shared_preferences | `decision`, `arch`, `state` |
 | `docs/decisions/002-history-from-filesystem.md` | Por que o Histórico lê PNGs direto da pasta de saída em vez de manter banco ou índice | `decision`, `arch`, `ui` |
 | `docs/decisions/003-process-runner-abstraction.md` | Por que adb e scrcpy passam pela interface ProcessRunner | `decision`, `arch`, `adb`, `scrcpy` |
+| `docs/decisions/004-windows-ctrl-c-recording.md` | Por que gravações do scrcpy no Windows usam CTRL_C_EVENT em vez de Process.kill | `decision`, `windows`, `scrcpy` |
 
 ## Tags permitidas
 

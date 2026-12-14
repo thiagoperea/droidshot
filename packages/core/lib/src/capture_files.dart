@@ -23,7 +23,11 @@ class CaptureFiles {
     return Directory(trimmed);
   }
 
-  static String buildScreenshotName(Device device, DateTime timestamp) {
+  static String _buildCaptureName(
+    Device device,
+    DateTime timestamp,
+    String extension,
+  ) {
     String two(int n) => n.toString().padLeft(2, '0');
     final stamp =
         '${timestamp.year}-${two(timestamp.month)}-${two(timestamp.day)}_'
@@ -33,7 +37,23 @@ class CaptureFiles {
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
     final suffix = safeLabel.isEmpty ? 'android' : safeLabel;
-    return '${stamp}_$suffix.png';
+    return '${stamp}_$suffix.$extension';
+  }
+
+  static String buildScreenshotName(Device device, DateTime timestamp) =>
+      _buildCaptureName(device, timestamp, 'png');
+
+  static String buildRecordingName(Device device, DateTime timestamp) =>
+      _buildCaptureName(device, timestamp, 'mkv');
+
+  Future<File> prepareRecordingFile({
+    required Directory directory,
+    required Device device,
+    DateTime? timestamp,
+  }) async {
+    await directory.create(recursive: true);
+    final fileName = buildRecordingName(device, timestamp ?? DateTime.now());
+    return File(p.join(directory.path, fileName));
   }
 
   Future<File> saveScreenshot({
@@ -56,7 +76,12 @@ class CaptureFiles {
     final entries = <CaptureEntry>[];
     await for (final entity in directory.list(followLinks: false)) {
       if (entity is! File) continue;
-      if (!entity.path.toLowerCase().endsWith('.png')) continue;
+      final lower = entity.path.toLowerCase();
+      if (!lower.endsWith('.png') &&
+          !lower.endsWith('.mkv') &&
+          !lower.endsWith('.mp4')) {
+        continue;
+      }
       final stat = await entity.stat();
       entries.add(
         CaptureEntry(

@@ -1,4 +1,7 @@
-/// Representa um arquivo de screenshot salvo no histórico.
+/// Tipo de captura suportado no histórico.
+enum CaptureKind { image, video }
+
+/// Representa um arquivo de captura (imagem ou vídeo) salvo no histórico.
 class CaptureEntry {
   const CaptureEntry({
     required this.path,
@@ -12,10 +15,20 @@ class CaptureEntry {
   final DateTime modifiedAt;
   final int sizeBytes;
 
-  /// Extrai o rótulo do aparelho a partir do padrão `YYYY-MM-DD_HH-mm-ss_<label>.png`.
+  CaptureKind get kind {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.mkv') || lower.endsWith('.mp4')) {
+      return CaptureKind.video;
+    }
+    return CaptureKind.image;
+  }
+
+  bool get isVideo => kind == CaptureKind.video;
+
+  /// Extrai o rótulo do aparelho a partir do padrão `YYYY-MM-DD_HH-mm-ss_<label>.<ext>`.
   String get deviceLabel {
     final match = RegExp(
-      r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_(.+)\.png$',
+      r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_(.+)\.(png|mkv|mp4)$',
       caseSensitive: false,
     ).firstMatch(fileName);
     if (match != null) {

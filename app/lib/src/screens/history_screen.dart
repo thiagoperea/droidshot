@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../state/history_controller.dart';
 
+enum _HistoryFilter { all, images, videos }
+
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, required this.history});
 
@@ -16,6 +18,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  _HistoryFilter _filter = _HistoryFilter.all;
   @override
   void initState() {
     super.initState();
@@ -27,11 +30,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
       await dir.create(recursive: true);
     }
     if (Platform.isWindows) {
-      await Process.run('explorer', [dir.path]);
+      await Process.start(
+        'explorer',
+        [dir.path],
+        mode: ProcessStartMode.detached,
+      );
     } else if (Platform.isMacOS) {
-      await Process.run('open', [dir.path]);
+      await Process.start('open', [dir.path], mode: ProcessStartMode.detached);
     } else {
-      await Process.run('xdg-open', [dir.path]);
+      await Process.start(
+        'xdg-open',
+        [dir.path],
+        mode: ProcessStartMode.detached,
+      );
     }
   }
 
@@ -40,7 +51,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return '${two(dt.day)}/${two(dt.month)} ${two(dt.hour)}:${two(dt.minute)}';
   }
 
+  Future<void> _openFile(String path) async {
+    if (Platform.isWindows) {
+      await Process.start(
+        'explorer',
+        [path],
+        mode: ProcessStartMode.detached,
+      );
+    } else if (Platform.isMacOS) {
+      await Process.start('open', [path], mode: ProcessStartMode.detached);
+    } else {
+      await Process.start('xdg-open', [path], mode: ProcessStartMode.detached);
+    }
+  }
+
   void _showPreview(BuildContext context, CaptureEntry entry) {
+    if (entry.isVideo) {
+      _openFile(entry.path);
+      return;
+    }
     showDialog<void>(
       context: context,
       builder: (context) => Dialog(
@@ -112,6 +141,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       listenable: widget.history,
       builder: (context, _) {
         final h = widget.history;
+        final filtered = switch (_filter) {
+          _HistoryFilter.all => h.entries,
+          _HistoryFilter.images =>
+            h.entries.where((e) => !e.isVideo).toList(),
+          _HistoryFilter.videos =>
+            h.entries.where((e) => e.isVideo).toList(),
+        };
         return Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -124,7 +160,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Histórico (${h.entries.length})',
+                          'Histórico (${filtered.length})',
                           style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 4),
@@ -151,6 +187,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              SegmentedButton<_HistoryFilter>(
+                segments: const [
+                  ButtonSegment(
+                    value: _HistoryFilter.all,
+                    label: Text('Tudo'),
+                  ),
+                  ButtonSegment(
+                    value: _HistoryFilter.images,
+                    label: Text('Imagens'),
+                  ),
+                  ButtonSegment(
+                    value: _HistoryFilter.videos,
+                    label: Text('Vídeos'),
+                  ),
+                ],
+                selected: {_filter},
+                onSelectionChanged: (next) {
+                  setState(() => _filter = next.first);
+                },
+              ),
               const SizedBox(height: 16),
               if (h.errorMessage != null)
                 Padding(
@@ -163,7 +220,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               Expanded(
                 child: h.isLoading && h.entries.isEmpty
                     ? const Center(child: CircularProgressIndicator())
-                    : h.entries.isEmpty
+                    : filtered.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -175,12 +232,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Nenhum screenshot salvo ainda',
+                              'Nenhuma captura encontrada',
                               style: theme.textTheme.titleMedium,
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Use Capturar ou Ctrl+S para salvar o primeiro.',
+                              'Use Ctrl+S para screenshot ou Ctrl+R para gravar.',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -196,9 +253,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               crossAxisSpacing: 12,
                               childAspectRatio: 0.82,
                             ),
-                        itemCount: h.entries.length,
+                        itemCount: filtered.length,
                         itemBuilder: (context, index) {
-                          final entry = h.entries[index];
+                          final entry = filtered[index];
                           return Card(
                             clipBehavior: Clip.antiAlias,
                             child: Column(
@@ -211,15 +268,43 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       color: theme
                                           .colorScheme
                                           .surfaceContainerHighest,
-                                      child: Image.file(
-                                        File(entry.path),
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => const Center(
-                                          child: Icon(
-                                            Icons.broken_image_outlined,
-                                          ),
-                                        ),
-                                      ),
+                                      child: entry.isVideo
+                                          ? Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  Icons.videocam_rounded,
+                                                  size: 44,
+                                                  color: theme
+                                                      .colorScheme
+                                                      .primary,
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  'VÍDEO',
+                                                  style: theme
+                                                      .textTheme
+                                                      .labelSmall
+                                                      ?.copyWith(
+                                                        color: theme
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                ),
+                                              ],
+                                            )
+                                          : Image.file(
+                                              File(entry.path),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) =>
+                                                  const Center(
+                                                    child: Icon(
+                                                      Icons
+                                                          .broken_image_outlined,
+                                                    ),
+                                                  ),
+                                            ),
                                     ),
                                   ),
                                 ),

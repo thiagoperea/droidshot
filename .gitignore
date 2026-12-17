@@ -1,17 +1,47 @@
-# Dart / Flutter
+# Dart / Flutter (espelha projects/droidshot/.gitignore do
+# neves_home_devops_agent, mantendo pubspec.lock fora do Git neste repo)
 .dart_tool/
 .packages
+.pub-cache/
+.pub/
 build/
 **/build/
 **/.dart_tool/
 **/pubspec.lock
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+app/ios/Pods/
+app/macos/Pods/
+app/macos/.symlinks/
 app/windows/flutter/ephemeral/
 app/linux/flutter/ephemeral/
 app/macos/Flutter/ephemeral/
+**/flutter/ephemeral/
 
-# IDE / OS
-.idea/
-.vscode/
-*.iml
+# Logs, probes e rascunhos locais
+*.log
+*probe_args.txt
+*.tmp
+scratch/
+.scratch/
+tmp/
+
+# SO / editores
 .DS_Store
 Thumbs.db
+*.iml
+.idea/
+.vscode/
+
+# Cobertura e resultados de teste
+.cache/
+coverage/
+test-results/
+
+# Saida de build do instalador (installer/droidshot.iss -> ..\dist-installer)
+dist/
+dist-installer/
+
+# Rascunhos de trabalho dos agentes (so a pasta e versionada)
+tasks/*
+!tasks/.gitkeep
